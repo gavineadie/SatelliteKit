@@ -86,6 +86,30 @@ struct SwiftTests {
 
     }
 
+    // 12-hour orbits with e₀ > 0.65, two days after epoch. The elements and the expected positions (km) are
+    // satellites 08195, 09880, 21897 and 22674 of the SGP4 verification set that comes with Vallado's code.
+    @Test(arguments: [
+        (day: 176.33215444, i₀: 64.1586, Ω₀: 279.0717, e₀: 0.6877146, ω₀: 264.7651, M₀: 20.2257, n₀: 2.00491383,
+         drag: 0.11873e-3, x: 3417.20931586, y: -16038.79510665, z: 1894.74934058),
+        (day: 176.56157475, i₀: 64.5968, Ω₀: 349.3786, e₀: 0.7069051, ω₀: 270.0229, M₀: 16.3320, n₀: 2.00813614,
+         drag: 0.10000e-3, x: 15500.53445068, y: -1332.90981042, z: 3419.72315308),
+        (day: 176.02341244, i₀: 62.1749, Ω₀: 198.0096, e₀: 0.7421690, ω₀: 253.0462, M₀: 20.1561, n₀: 2.01269994,
+         drag: -0.13525e-3, x: -17246.31075678, y: -7890.72601508, z: 4315.39410307),
+        (day: 176.55909107, i₀: 63.5035, Ω₀: 354.4452, e₀: 0.7541712, ω₀: 253.3264, M₀: 18.7754, n₀: 1.96679808,
+         drag: 0.29868e-3, x: -7331.65006707, y: -604.17323419, z: -2723.51014575)
+    ])
+    func halfDayOrbits(_ sat: (day: Double, i₀: Double, Ω₀: Double, e₀: Double, ω₀: Double, M₀: Double, n₀: Double,
+                               drag: Double, x: Double, y: Double, z: Double)) throws {
+        let jan0 = 20454.0                                          // days from 1950 to day 0 of 2006
+        let elements = Elements(commonName: "", noradIndex: 0, launchName: "", t₀: Date(ds1950: jan0 + sat.day),
+                                e₀: sat.e₀, i₀: sat.i₀, ω₀: sat.ω₀, Ω₀: sat.Ω₀, M₀: sat.M₀, n₀: sat.n₀,
+                                ephemType: 0, tleClass: "U", tleNumber: 0, revNumber: 0, dragCoeff: sat.drag)
+
+        let pv = try selectPropagator(tle: elements).getPVCoordinates(minsAfterEpoch: 2880.0)
+        let miss = pv.position - Vector(sat.x * 1000.0, sat.y * 1000.0, sat.z * 1000.0)
+        #expect(miss.magnitude() < 0.01)                            // meters
+    }
+
     @Test func azEl() {
 
         let jdate = Date().julianDate
